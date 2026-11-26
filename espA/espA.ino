@@ -9,8 +9,8 @@
 
 
 /* --- Configuration --- */
-const char *ssid = "Viswa";
-const char *password = "viswa@0330";
+const char *ssid = "YOUR_WIFI_SSID";          // <-- set before uploading
+const char *password = "YOUR_WIFI_PASSWORD";  // <-- set before uploading
 
 
 const int BUTTON_1 = 18;

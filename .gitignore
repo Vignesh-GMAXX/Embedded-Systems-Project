@@ -1,0 +1,18 @@
+# Arduino build output
+build/
+*.bin
+*.elf
+*.map
+
+# STM32CubeIDE build output
+Debug/
+Release/
+
+# Local credentials, if you split them out
+secrets.h
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

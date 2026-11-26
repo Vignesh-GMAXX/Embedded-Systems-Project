@@ -8,6 +8,34 @@ This project implements a two-table smart ordering system with a table-side cont
 - Order source: Simulink app over WiFi (UDP)
 - Inter-board links: UART and ESP-NOW
 
+```mermaid
+flowchart LR
+    SL["Simulink app"] -- "Wi-Fi UDP :1234" --> A
+    subgraph Table side
+        A["espA (ESP32)"] -- "UART 115200" --> S["STM32"]
+        S --> L1["16x2 LCD<br/>Table 1"]
+        S --> L2["16x2 LCD<br/>Table 2"]
+        S --> D["Dispensers<br/>coffee / tea / biscuit"]
+    end
+    subgraph Kitchen side
+        B["espB (ESP32)"] -- "UART 115200" --> V["Vega Aries V3"]
+        V --> L3["16x4 LCD<br/>kitchen"]
+        V --> Z["Buzzer"]
+    end
+    A -- "ESP-NOW: order" --> B
+    B -- "ESP-NOW: status" --> A
+```
+
+### Repository layout
+
+```
+Embedded-Systems-Project/
+├── espA/espA.ino               # Table-side ESP32: Wi-Fi UDP in, UART to STM32, ESP-NOW to espB
+├── espB/espB.ino               # Kitchen-side ESP32: ESP-NOW in, UART to Vega, status buttons
+├── vega_aries/vega_aries.ino   # Vega Aries V3: 16x4 kitchen LCD, buzzer, clear buttons
+└── STM32/stm32.c               # STM32 main.c: table LCDs and dispensing outputs
+```
+
 ## 2. Functional Flow
 1. Simulink sends order to espA over WiFi UDP.
 2. espA forwards order to STM32 over UART.
@@ -20,6 +48,7 @@ This project implements a two-table smart ordering system with a table-side cont
 
 ## 3. Data Formats
 ### 3.1 Simulink to espA (UDP payload)
+- Sent to espA's IP address on UDP port **1234** (the IP is printed on espA's serial monitor)
 - 4 bytes: [table, coffee, tea, biscuit]
 
 ### 3.2 espA to STM32 (UART frame)
@@ -114,23 +143,30 @@ Note: USART6 GPIO pins are not explicitly set in this source file. Use your Cube
 ## 6. Build and Upload
 ## 6.1 espA and espB (Arduino IDE)
 1. Install ESP32 board package.
-2. Select correct ESP32 board and COM port.
-3. Open and upload:
+2. In `espA/espA.ino`, set your network (credentials are not stored in the repo):
+   ```cpp
+   const char *ssid = "YOUR_WIFI_SSID";
+   const char *password = "YOUR_WIFI_PASSWORD";
+   ```
+3. Set the ESP-NOW peer MAC addresses: `targetAddress[]` in espA must be espB's MAC, and `targetAddress[]` in espB must be espA's MAC (print each board's MAC with `WiFi.macAddress()`).
+4. Select correct ESP32 board and COM port.
+5. Open and upload:
    - espA/espA.ino
    - espB/espB.ino
+
+> **ESP-NOW channel.** espB is fixed to Wi-Fi channel 11, while espA uses whatever channel its access point is on. Set the router or hotspot to channel 11 (or change the channel in espB to match), otherwise the two ESP32s will not hear each other.
 
 ## 6.2 Vega Aries (Arduino IDE)
 1. Select Vega Aries V3 board profile.
 2. Install required libraries:
    - LiquidCrystal_I2C
 3. Open and upload:
-   - Vega/vega_aries.ino
+   - vega_aries/vega_aries.ino
 
 ## 6.3 STM32 (STM32CubeIDE)
-1. Import STM32 project.
+1. Create or import the STM32CubeIDE project for your board.
 2. Confirm USART6 and I2C pin assignments in IOC.
-3. Build and flash firmware containing:
-   - STM32/stm32.c
+3. Replace the generated `Core/Src/main.c` with `STM32/stm32.c` (it is a complete `main.c` and includes `main.h`), then build and flash.
 
 ## 7. Pre-Test Checklist
 - WiFi SSID and password in espA are correct.
